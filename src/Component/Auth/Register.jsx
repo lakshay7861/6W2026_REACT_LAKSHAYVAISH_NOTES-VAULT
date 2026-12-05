@@ -8,12 +8,26 @@ const PHONE_REGEX = /^[6-9]\d{9}$/                             // Indian mobile:
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)\S{8,30}$/  // 8-30 chars, upper + lower + number, no space
 
+const toggleStyle = {
+    position: "absolute",
+    right: "14px",
+    top: "50%",
+    transform: "translateY(-50%)",
+    background: "none",
+    border: "none",
+    color: "#198754",
+    fontWeight: 600,
+    fontSize: "0.9rem",
+    cursor: "pointer",
+}
+
 function Register() {
     const nav = useNavigate()
     const [name, setName] = useState("")
     const [phone, setPhone] = useState("")
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
+    const [showPassword, setShowPassword] = useState(false)
     const [errors, setErrors] = useState({})
     const [loading, setLoading] = useState(false)
 
@@ -144,14 +158,25 @@ function Register() {
                         </div>
 
                         <div className="mb-4">
-                            <input
-                                type="password"
-                                className={`w-100 form-control border-0 py-3 ${errors.password ? "is-invalid" : ""}`}
-                                placeholder="Password (8+ chars, upper, lower, number)"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                maxLength={30}
-                            />
+                            <div style={{ position: "relative" }}>
+                                <input
+                                    type={showPassword ? "text" : "password"}
+                                    className={`w-100 form-control border-0 py-3 ${errors.password ? "is-invalid" : ""}`}
+                                    placeholder="Password (8+ chars, upper, lower, number)"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    maxLength={30}
+                                    style={{ paddingRight: "70px" }}
+                                />
+                                <button
+                                    type="button"
+                                    style={toggleStyle}
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                >
+                                    {showPassword ? "Hide" : "Show"}
+                                </button>
+                            </div>
                             {errors.password && <div className="text-danger small mt-1">{errors.password}</div>}
                         </div>
 

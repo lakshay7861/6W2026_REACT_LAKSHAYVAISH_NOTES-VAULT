@@ -5,10 +5,24 @@ import { toast } from "react-toastify"
 
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/
 
+const toggleStyle = {
+    position: "absolute",
+    right: "14px",
+    top: "50%",
+    transform: "translateY(-50%)",
+    background: "none",
+    border: "none",
+    color: "#198754",
+    fontWeight: 600,
+    fontSize: "0.9rem",
+    cursor: "pointer",
+}
+
 function Login() {
     const nav = useNavigate()
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
+    const [showPassword, setShowPassword] = useState(false)
     const [errors, setErrors] = useState({})
     const [loading, setLoading] = useState(false)
 
@@ -87,13 +101,24 @@ function Login() {
                         </div>
 
                         <div className="mb-4">
-                            <input
-                                type="password"
-                                className={`w-100 form-control border-0 py-3 ${errors.password ? "is-invalid" : ""}`}
-                                placeholder="Your Password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                            />
+                            <div style={{ position: "relative" }}>
+                                <input
+                                    type={showPassword ? "text" : "password"}
+                                    className={`w-100 form-control border-0 py-3 ${errors.password ? "is-invalid" : ""}`}
+                                    placeholder="Your Password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    style={{ paddingRight: "70px" }}
+                                />
+                                <button
+                                    type="button"
+                                    style={toggleStyle}
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                >
+                                    {showPassword ? "Hide" : "Show"}
+                                </button>
+                            </div>
                             {errors.password && <div className="text-danger small mt-1">{errors.password}</div>}
                         </div>
 
