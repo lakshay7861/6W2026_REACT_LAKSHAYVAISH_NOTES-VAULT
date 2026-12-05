@@ -1,51 +1,62 @@
-import { useState } from "react";
+import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import UsersServices from "../../Services/UsersServices";
-import { toast } from "react-toastify";
+import UsersServices from "../../Services/UsersServices"
+import { toast } from "react-toastify"
+
+const EMAIL_REGEX = /^\S+@\S+\.\S+$/
 
 function Login() {
+    const nav = useNavigate()
+    const [email, setEmail] = useState("")
+    const [password, setPassword] = useState("")
+    const [errors, setErrors] = useState({})
+    const [loading, setLoading] = useState(false)
 
-    const nav = useNavigate();
-    const [email, setEmail] = useState('')
-    const [password, setPassword] = useState('')
+    function validate() {
+        const newErrors = {}
 
+        if (!EMAIL_REGEX.test(email.trim())) {
+            newErrors.email = "Enter a valid email address."
+        }
+        if (!password) {
+            newErrors.password = "Enter your password."
+        }
 
-    function getEmail(e) {
-        setEmail(e.target.value)
-    }
-    function getPassword(e) {
-        setPassword(e.target.value)
+        setErrors(newErrors)
+        return Object.keys(newErrors).length === 0
     }
 
     async function submitform(e) {
-    e.preventDefault()
+        e.preventDefault()
 
-    try {
-        const user = await UsersServices.login({ email, password })
+        if (!validate()) return
 
-        toast.success("Login successful")
+        try {
+            setLoading(true)
+            const user = await UsersServices.login({ email: email.trim(), password })
 
-        if (Number(user.userType) === 1) {
-            nav("/admin", { replace: true })
-        } else {
-            nav("/", { replace: true })
+            toast.success("Login successful")
+
+            if (Number(user.userType) === 1) {
+                nav("/admin", { replace: true })
+            } else {
+                nav("/", { replace: true })
+            }
+        } catch (error) {
+            toast.error(error.message || "Login failed")
+        } finally {
+            setLoading(false)
         }
-    } catch (error) {
-        toast.error(error.message)
     }
-}
 
     return (
         <>
-            <div className="page-title bg-success-emphasis " >
+            <div className="page-title bg-success-emphasis">
                 <div className="heading">
                     <div className="container">
-                        <div className="row d-flex justify-content-center text-center ">
-                            <div className="col-log-8">
-                                <h1 className="font-monospace">Login
-                                    <br />
-                                </h1>
-
+                        <div className="row d-flex justify-content-center text-center">
+                            <div className="col-lg-8">
+                                <h1 className="font-monospace">Login</h1>
                             </div>
                         </div>
                     </div>
@@ -53,51 +64,51 @@ function Login() {
                 <nav className="breadcrumbs justify-content-center align-items-center">
                     <div className="container justify-content-center">
                         <ol>
-                            <li>
-                                <a href="/">Home</a>
-                            </li>
-                            <li>
-                                <a href="/about" >About </a>
-
-                            </li>
-                            <li className=" justify-content-center current">Login
-                                <br />
-                            </li>
+                            <li><a href="/">Home</a></li>
+                            <li><a href="/about">About</a></li>
+                            <li className="justify-content-center current">Login</li>
                         </ol>
                     </div>
                 </nav>
             </div>
 
-
             <div className="d-flex justify-content-center mt-5">
+                <div className="col-lg-7 px-3">
+                    <form onSubmit={submitform} noValidate>
+                        <div className="mb-4">
+                            <input
+                                type="email"
+                                className={`w-100 form-control border-0 py-3 ${errors.email ? "is-invalid" : ""}`}
+                                placeholder="Enter Your Email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                            />
+                            {errors.email && <div className="text-danger small mt-1">{errors.email}</div>}
+                        </div>
 
-                <div className="col-lg-7">
-                    <form action="" className="" onSubmit={submitform}>
-
-
-                        <input
-                            type="email"
-                            className="w-100 form-control border-0 py-3 mb-4"
-                            placeholder="Enter Your Email" onChange={getEmail}
-                        />
-                        <input
-                            type="password"
-                            className="w-100 form-control border-0 py-3 mb-4"
-                            placeholder="Your Password" onChange={getPassword}
-                        />
+                        <div className="mb-4">
+                            <input
+                                type="password"
+                                className={`w-100 form-control border-0 py-3 ${errors.password ? "is-invalid" : ""}`}
+                                placeholder="Your Password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                            />
+                            {errors.password && <div className="text-danger small mt-1">{errors.password}</div>}
+                        </div>
 
                         <button
-                            className="w-100 btn form-control border-secondary py-3 bg-white text-primary "
-                            type="submit "
+                            className="w-100 btn form-control border-secondary py-3 bg-white text-primary"
+                            type="submit"
+                            disabled={loading}
                         >
-                            Submit
+                            {loading ? "Please wait..." : "Submit"}
                         </button>
                     </form>
                 </div>
-
             </div>
-
         </>
     )
 }
+
 export default Login

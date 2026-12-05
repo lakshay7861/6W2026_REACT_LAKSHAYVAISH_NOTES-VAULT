@@ -19,6 +19,7 @@ import AddPaper from "./Component/Alumni/AddPaper"
 import AddResource from "./Component/Alumni/AddResource"
 import ProtectedRoute from "./Component/Auth/ProtectedRoutes"
 
+
 // Upload and profile access: admin (1), alumni (2), students (3)
 const MEMBER_TYPES = [1, 2, 3]
 
