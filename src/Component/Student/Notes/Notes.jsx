@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom"
 import { toast } from "react-toastify"
 import NotesService from "../../../Services/NotesService"
 import PaperService from "../../../Services/PaperService"
+import { downloadUrl } from "../../../Services/fileUrl"
 
 function formatDate(value) {
     if (!value) return ""
@@ -10,7 +11,6 @@ function formatDate(value) {
     return isNaN(d) ? "" : d.toLocaleDateString()
 }
 
-// Old records have no status, so they count as approved
 // Only hide items that are waiting for admin approval
 function isApproved(item) {
     return item.status !== "pending" && item.status !== "rejected"
@@ -32,31 +32,31 @@ function Notes() {
         setSubject("")
     }
 
-   useEffect(() => {
-    async function load() {
-        const [noteRes, paperRes] = await Promise.allSettled([
-            NotesService.all(),
-            PaperService.all(),
-        ])
+    useEffect(() => {
+        async function load() {
+            const [noteRes, paperRes] = await Promise.allSettled([
+                NotesService.all(),
+                PaperService.all(),
+            ])
 
-        if (noteRes.status === "fulfilled") {
-            setNotes(noteRes.value.filter(isApproved))
-        } else {
-            console.log("Notes error:", noteRes.reason)
-            toast.error("Failed to load notes")
+            if (noteRes.status === "fulfilled") {
+                setNotes(noteRes.value.filter(isApproved))
+            } else {
+                console.log("Notes error:", noteRes.reason)
+                toast.error("Failed to load notes")
+            }
+
+            if (paperRes.status === "fulfilled") {
+                setPapers(paperRes.value.filter(isApproved))
+            } else {
+                console.log("Papers error:", paperRes.reason)
+                toast.error("Failed to load question papers")
+            }
+
+            setLoading(false)
         }
-
-        if (paperRes.status === "fulfilled") {
-            setPapers(paperRes.value.filter(isApproved))
-        } else {
-            console.log("Papers error:", paperRes.reason)
-            toast.error("Failed to load question papers")
-        }
-
-        setLoading(false)
-    }
-    load()
-}, [])  
+        load()
+    }, [])
 
     // Unique subjects of the active tab, for the dropdown
     const subjects = useMemo(() => {
@@ -148,14 +148,22 @@ function Notes() {
                                 </div>
                                 <div className="card-footer bg-white border-0">
                                     {item.fileUrl ? (
-                                        <a
-                                            href={item.fileUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="btn btn-success w-100"
-                                        >
-                                            Open / Download
-                                        </a>
+                                        <div className="d-flex gap-2">
+                                            <a
+                                                href={item.fileUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="btn btn-outline-success flex-fill"
+                                            >
+                                                Open
+                                            </a>
+                                            <a
+                                                href={downloadUrl(item.fileUrl, item.title)}
+                                                className="btn btn-success flex-fill"
+                                            >
+                                                Download
+                                            </a>
+                                        </div>
                                     ) : (
                                         <span className="text-muted">No file attached</span>
                                     )}

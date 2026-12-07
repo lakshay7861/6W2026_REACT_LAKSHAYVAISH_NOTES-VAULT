@@ -2,17 +2,18 @@ import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import Swal from "sweetalert2"
 import { toast } from "react-toastify"
-import NotesService from "../../../Services/NotesService"
+import PaperService from "../../../Services/PaperService"
+import { downloadUrl } from "../../../Services/fileUrl"
 
-function ManageNotes() {
-    const [notes, setNotes] = useState([])
+function ManagePaper() {
+    const [papers, setPapers] = useState([])
     const [loading, setLoading] = useState(true)
     const [busyId, setBusyId] = useState(null)
 
-    async function getNotes() {
+    async function getPapers() {
         try {
             setLoading(true)
-            const data = await NotesService.all()
+            const data = await PaperService.all()
             // pending first, then newest
             data.sort((a, b) => {
                 const pa = a.status === "pending" ? 0 : 1
@@ -20,9 +21,9 @@ function ManageNotes() {
                 if (pa !== pb) return pa - pb
                 return String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
             })
-            setNotes(data)
+            setPapers(data)
         } catch (err) {
-            toast.error("Failed to load notes")
+            toast.error("Failed to load question papers")
             console.log("Error:", err)
         } finally {
             setLoading(false)
@@ -30,16 +31,16 @@ function ManageNotes() {
     }
 
     useEffect(() => {
-        getNotes()
+        getPapers()
     }, [])
 
-    async function approveNote(id) {
+    async function approvePaper(id) {
         if (busyId) return
         try {
             setBusyId(id)
-            await NotesService.approve(id)
-            toast.success("Notes approved")
-            await getNotes()
+            await PaperService.approve(id)
+            toast.success("Question paper approved")
+            await getPapers()
         } catch (err) {
             toast.error("Failed to approve")
             console.log("Error:", err)
@@ -48,12 +49,12 @@ function ManageNotes() {
         }
     }
 
-    async function deleteNote(id) {
+    async function deletePaper(id) {
         if (busyId) return
 
         const result = await Swal.fire({
             title: "Are you sure?",
-            text: "These notes will be permanently deleted.",
+            text: "This paper will be permanently deleted.",
             icon: "warning",
             showCancelButton: true,
             confirmButtonColor: "#3085d6",
@@ -65,11 +66,11 @@ function ManageNotes() {
 
         try {
             setBusyId(id)
-            await NotesService.delete(id)
-            toast.success("Notes deleted successfully")
-            await getNotes()
+            await PaperService.delete(id)
+            toast.success("Question paper deleted successfully")
+            await getPapers()
         } catch (err) {
-            toast.error("Failed to delete notes")
+            toast.error("Failed to delete question paper")
             console.log("Error:", err)
         } finally {
             setBusyId(null)
@@ -79,20 +80,20 @@ function ManageNotes() {
     return (
         <>
             <div className="container-fluid page-header bg-success py-5">
-                <h1 className="text-center text-white display-6">Manage Notes</h1>
+                <h1 className="text-center text-white display-6">Manage Question Papers</h1>
                 <ol className="breadcrumb justify-content-center mb-0">
                     <li className="breadcrumb-item"><Link to="/admin">Dashboard</Link></li>
-                    <li className="breadcrumb-item active text-white">Manage Notes</li>
+                    <li className="breadcrumb-item active text-white">Manage Papers</li>
                 </ol>
             </div>
 
             <div className="container mt-5">
                 <div className="d-flex justify-content-between align-items-center">
-                    <h1 className="text-success">Notes List</h1>
-                    <Link to="/admin/managenotes/addnotes">
+                    <h1 className="text-success">Question Paper List</h1>
+                    <Link to="/admin/managepaper/addpaper">
                         <button className="btn border-secondary py-2 px-3 bg-white text-primary" type="button">
                             <i className="bi bi-plus-square-fill me-2" />
-                            Add Notes
+                            Add Paper
                         </button>
                     </Link>
                 </div>
@@ -105,6 +106,7 @@ function ManageNotes() {
                             <th scope="col">Sr No.</th>
                             <th scope="col">Title</th>
                             <th scope="col">Subject</th>
+                            <th scope="col">Year</th>
                             <th scope="col">Uploaded By</th>
                             <th scope="col">File</th>
                             <th scope="col">Status</th>
@@ -114,49 +116,55 @@ function ManageNotes() {
                     <tbody>
                         {loading && (
                             <tr>
-                                <td colSpan="7" className="text-center">Loading...</td>
+                                <td colSpan="8" className="text-center">Loading...</td>
                             </tr>
                         )}
 
-                        {!loading && notes.length === 0 && (
+                        {!loading && papers.length === 0 && (
                             <tr>
-                                <td colSpan="7" className="text-center">No notes available.</td>
+                                <td colSpan="8" className="text-center">No question papers available.</td>
                             </tr>
                         )}
 
-                        {!loading && notes.map((note, index) => (
-                            <tr key={note.id}>
+                        {!loading && papers.map((paper, index) => (
+                            <tr key={paper.id}>
                                 <td>{index + 1}</td>
-                                <td>{note.title}</td>
-                                <td>{note.subject}</td>
-                                <td>{note.uploadedBy || "-"}</td>
+                                <td>{paper.title}</td>
+                                <td>{paper.subject}</td>
+                                <td>{paper.year}</td>
+                                <td>{paper.uploadedBy || "-"}</td>
                                 <td>
-                                    {note.fileUrl ? (
-                                        <a href={note.fileUrl} target="_blank" rel="noopener noreferrer">
-                                            View PDF
-                                        </a>
+                                    {paper.fileUrl ? (
+                                        <>
+                                            <a href={paper.fileUrl} target="_blank" rel="noopener noreferrer">
+                                                View
+                                            </a>
+                                            <a href={downloadUrl(paper.fileUrl, paper.title)} className="ms-2">
+                                                Download
+                                            </a>
+                                        </>
                                     ) : (
                                         "-"
                                     )}
                                 </td>
                                 <td>
-                                    {note.status === "pending"
+                                    {paper.status === "pending"
                                         ? <span className="badge bg-warning text-dark">Pending</span>
                                         : <span className="badge bg-success">Approved</span>}
                                 </td>
                                 <td>
-                                    {note.status === "pending" && (
+                                    {paper.status === "pending" && (
                                         <button
                                             className="btn btn-sm btn-success me-2"
                                             type="button"
-                                            disabled={busyId === note.id}
-                                            onClick={() => approveNote(note.id)}
+                                            disabled={busyId === paper.id}
+                                            onClick={() => approvePaper(paper.id)}
                                         >
                                             Approve
                                         </button>
                                     )}
                                     <Link
-                                        to={`/admin/managenotes/edit/${note.id}`}
+                                        to={`/admin/managepaper/edit/${paper.id}`}
                                         className="btn btn-sm btn-outline-success me-2"
                                     >
                                         Edit
@@ -164,8 +172,8 @@ function ManageNotes() {
                                     <button
                                         className="btn btn-sm btn-light border"
                                         type="button"
-                                        disabled={busyId === note.id}
-                                        onClick={() => deleteNote(note.id)}
+                                        disabled={busyId === paper.id}
+                                        onClick={() => deletePaper(paper.id)}
                                     >
                                         <i className="bi bi-trash text-danger" />
                                     </button>
@@ -179,4 +187,4 @@ function ManageNotes() {
     )
 }
 
-export default ManageNotes
+export default ManagePaper

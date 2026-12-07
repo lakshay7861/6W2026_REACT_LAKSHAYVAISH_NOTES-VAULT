@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import Swal from "sweetalert2"
 import { toast } from "react-toastify"
 import NotesService from "../../../Services/NotesService"
+import { downloadUrl } from "../../../Services/fileUrl"
 
 function ManageNotes() {
     const [notes, setNotes] = useState([])
@@ -132,9 +133,14 @@ function ManageNotes() {
                                 <td>{note.uploadedBy || "-"}</td>
                                 <td>
                                     {note.fileUrl ? (
-                                        <a href={note.fileUrl} target="_blank" rel="noopener noreferrer">
-                                            View PDF
-                                        </a>
+                                        <>
+                                            <a href={note.fileUrl} target="_blank" rel="noopener noreferrer">
+                                                View
+                                            </a>
+                                            <a href={downloadUrl(note.fileUrl, note.title)} className="ms-2">
+                                                Download
+                                            </a>
+                                        </>
                                     ) : (
                                         "-"
                                     )}
@@ -179,4 +185,4 @@ function ManageNotes() {
     )
 }
 
-export default ManageNotes  
+export default ManageNotes
