@@ -4,6 +4,8 @@ import { toast } from "react-toastify"
 import PaperService from "../../Services/PaperService"
 import CloudinaryService from "../../Services/Cloudinary"
 
+const MAX_FILE_MB = 10
+
 function AddPaper() {
     const [title, setTitle] = useState("")
     const [subject, setSubject] = useState("")
@@ -13,11 +15,27 @@ function AddPaper() {
 
     const nav = useNavigate()
 
+    function validate() {
+        const currentYear = new Date().getFullYear()
+        const y = Number(year)
+
+        if (title.trim().length < 3) return "Title must be at least 3 characters"
+        if (subject.trim().length < 2) return "Please enter the subject"
+        if (!Number.isInteger(y) || y < 2000 || y > currentYear) {
+            return `Year must be between 2000 and ${currentYear}`
+        }
+        if (!file) return "Please select a PDF file"
+        if (file.type !== "application/pdf") return "Only PDF files are allowed"
+        if (file.size > MAX_FILE_MB * 1024 * 1024) return `File must be smaller than ${MAX_FILE_MB} MB`
+        return ""
+    }
+
     async function addPaper(e) {
         e.preventDefault()
 
-        if (!file) {
-            toast.error("Please select a PDF file first")
+        const problem = validate()
+        if (problem) {
+            toast.error(problem)
             return
         }
 
@@ -26,13 +44,13 @@ function AddPaper() {
             const fileUrl = await CloudinaryService.upload(file)
 
             await PaperService.add({
-                title,
-                subject,
-                year,
+                title: title.trim(),
+                subject: subject.trim(),
+                year: String(year),
                 fileUrl,
             })
 
-            toast.success("Question paper added successfully")
+            toast.success("Question paper submitted. It will appear after admin approval")
             nav(-1)
         } catch (err) {
             toast.error("Failed to add question paper")
@@ -47,8 +65,7 @@ function AddPaper() {
             <div className="container-fluid bg-success page-header py-5">
                 <h1 className="text-center text-white display-6">Add Question Paper</h1>
                 <ol className="breadcrumb justify-content-center mb-0">
-                    <li className="breadcrumb-item"><Link to="#">Home</Link></li>
-                    <li className="breadcrumb-item"><Link to="#">Pages</Link></li>
+                    <li className="breadcrumb-item"><Link to="/">Home</Link></li>
                     <li className="breadcrumb-item active text-white">Add Paper</li>
                 </ol>
             </div>
@@ -79,13 +96,13 @@ function AddPaper() {
                         />
                         <input
                             type="file"
-                            accept="application/pdf"
+                            accept=".pdf,application/pdf"
                             className="w-100 form-control border-1 py-3 mb-4 border-success"
                             onChange={(e) => setFile(e.target.files[0] || null)}
                         />
 
                         <button
-                            className="w-100 btn form-control border-1 border-success bg-success py-3 bg-white text-primary"
+                            className="w-100 btn btn-success py-3"
                             type="submit"
                             disabled={loading}
                         >

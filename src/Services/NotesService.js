@@ -1,43 +1,54 @@
-import { addDoc, collection, deleteDoc, doc, getDocs, updateDoc } from "firebase/firestore"
-import NotesModel from "../Models/NotesModel"
-import { db } from "../Firebase/FirebaseConfig"
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, updateDoc } from "firebase/firestore"
+import { auth, db } from "../Firebase/FirebaseConfig"
+import AuthService from "./AuthService"
 
 const dbpath = "Notes"
 
 class NotesService {
     async add(data) {
         const now = new Date().toISOString()
+        const user = AuthService.getData()
+        const isAdmin = user && Number(user.userType) === 1
+
         const newNotes = {
-            ...new NotesModel(),
-            title: data.name || "",
+            title: data.name || data.title || "",
             subject: data.subject || "",
             description: data.description || "",
             fileUrl: data.fileUrl || "",
-            uploadedBy: data.uploadedBy || "",
+            uploadedBy: user?.name || data.uploadedBy || "",
+            uploadedByUid: auth.currentUser?.uid || "",
+            status: isAdmin ? "approved" : "pending",
             createdAt: now,
             updatedAt: now,
         }
-        const docRef = await addDoc(collection(db, dbpath), newNotes)
-        return docRef
+        return await addDoc(collection(db, dbpath), newNotes)
     }
 
     async all() {
-        const querySnapshot = await getDocs(collection(db, dbpath))
-        const notes = []
-        querySnapshot.forEach((d) => {
-            notes.push({ id: d.id, ...d.data() })
-        })
-        return notes
+        const snapshot = await getDocs(collection(db, dbpath))
+        return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
     }
 
-    async update(data, id) {
-        const docRef = doc(db, dbpath, id)
-        await updateDoc(docRef, { ...data, updatedAt: new Date().toISOString() })
+    async getById(id) {
+        const snap = await getDoc(doc(db, dbpath, id))
+        return snap.exists() ? { id: snap.id, ...snap.data() } : null
     }
 
+    async approve(id) {
+        await updateDoc(doc(db, dbpath, id), { status: "approved", updatedAt: new Date().toISOString() })
+    }
+
+    async update(id, data) {
+        await updateDoc(doc(db, dbpath, id), { ...data, updatedAt: new Date().toISOString() })
+    }
+
+    async delete(id) {
+        await deleteDoc(doc(db, dbpath, id))
+    }
+
+    // old name, kept so existing pages keep working
     async deletenotes(id) {
-        const docRef = doc(db, dbpath, id)
-        await deleteDoc(docRef)
+        await deleteDoc(doc(db, dbpath, id))
     }
 }
 

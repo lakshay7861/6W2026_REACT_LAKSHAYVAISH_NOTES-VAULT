@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import UsersServices from "../../Services/UsersServices"
 import { toast } from "react-toastify"
 
@@ -100,7 +100,7 @@ function Login() {
                             {errors.email && <div className="text-danger small mt-1">{errors.email}</div>}
                         </div>
 
-                        <div className="mb-4">
+                        <div className="mb-2">
                             <div style={{ position: "relative" }}>
                                 <input
                                     type={showPassword ? "text" : "password"}
@@ -121,6 +121,10 @@ function Login() {
                             </div>
                             {errors.password && <div className="text-danger small mt-1">{errors.password}</div>}
                         </div>
+
+                        <p className="text-end mb-4">
+                            <Link to="/forgot-password">Forgot password?</Link>
+                        </p>
 
                         <button
                             className="w-100 btn form-control border-secondary py-3 bg-white text-primary"

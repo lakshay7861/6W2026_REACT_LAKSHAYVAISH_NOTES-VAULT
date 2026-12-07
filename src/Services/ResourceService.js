@@ -1,21 +1,25 @@
-import { addDoc, collection, deleteDoc, doc, getDocs, updateDoc } from "firebase/firestore"
-import ResourceModel from "../Models/ResourceModel"
-import { db } from "../Firebase/FirebaseConfig"
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, updateDoc } from "firebase/firestore"
+import { auth, db } from "../Firebase/FirebaseConfig"
+import AuthService from "./AuthService"
 
 const dbpath = "resources"
 
 class ResourceService {
     async add(data) {
         const now = new Date().toISOString()
+        const user = AuthService.getData()
+        const isAdmin = user && Number(user.userType) === 1
+
         const newResource = {
-            ...new ResourceModel(),
-            title: data.title || "",
             semester: data.semester || "",
             subject: data.subject || "",
             topic: data.topic || "",
-            description: data.description || "",
+            title: data.title || "",
             videoUrl: data.videoUrl || "",
-            uploadedBy: data.uploadedBy || "",
+            description: data.description || "",
+            uploadedBy: user?.name || data.uploadedBy || "",
+            uploadedByUid: auth.currentUser?.uid || "",
+            status: isAdmin ? "approved" : "pending",
             createdAt: now,
             updatedAt: now,
         }
@@ -24,15 +28,16 @@ class ResourceService {
 
     async all() {
         const snapshot = await getDocs(collection(db, dbpath))
-        const resources = []
-        snapshot.forEach((d) => {
-            resources.push({ id: d.id, ...d.data() })
-        })
-        // Semester, phir subject ke hisaab se sort
-        return resources.sort((a, b) =>
-            String(a.semester).localeCompare(String(b.semester), undefined, { numeric: true }) ||
-            String(a.subject).localeCompare(String(b.subject))
-        )
+        return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
+    }
+
+    async getById(id) {
+        const snap = await getDoc(doc(db, dbpath, id))
+        return snap.exists() ? { id: snap.id, ...snap.data() } : null
+    }
+
+    async approve(id) {
+        await updateDoc(doc(db, dbpath, id), { status: "approved", updatedAt: new Date().toISOString() })
     }
 
     async update(id, data) {

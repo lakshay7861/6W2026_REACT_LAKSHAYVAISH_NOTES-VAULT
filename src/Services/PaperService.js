@@ -1,19 +1,23 @@
-import { addDoc, collection, deleteDoc, doc, getDocs, updateDoc } from "firebase/firestore"
-import PaperModel from "../Models/PaperModel"
-import { db } from "../Firebase/FirebaseConfig"
+import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, updateDoc } from "firebase/firestore"
+import { auth, db } from "../Firebase/FirebaseConfig"
+import AuthService from "./AuthService"
 
 const dbpath = "questionPapers"
 
 class PaperService {
     async add(data) {
         const now = new Date().toISOString()
+        const user = AuthService.getData()
+        const isAdmin = user && Number(user.userType) === 1
+
         const newPaper = {
-            ...new PaperModel(),
             title: data.title || "",
             subject: data.subject || "",
             year: data.year || "",
             fileUrl: data.fileUrl || "",
-            uploadedBy: data.uploadedBy || "",
+            uploadedBy: user?.name || "",
+            uploadedByUid: auth.currentUser?.uid || "",
+            status: isAdmin ? "approved" : "pending",
             createdAt: now,
             updatedAt: now,
         }
@@ -21,12 +25,17 @@ class PaperService {
     }
 
     async all() {
-        const querySnapshot = await getDocs(collection(db, dbpath))
-        const papers = []
-        querySnapshot.forEach((d) => {
-            papers.push({ id: d.id, ...d.data() })
-        })
-        return papers
+        const snapshot = await getDocs(collection(db, dbpath))
+        return snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
+    }
+
+    async getById(id) {
+        const snap = await getDoc(doc(db, dbpath, id))
+        return snap.exists() ? { id: snap.id, ...snap.data() } : null
+    }
+
+    async approve(id) {
+        await updateDoc(doc(db, dbpath, id), { status: "approved", updatedAt: new Date().toISOString() })
     }
 
     async update(id, data) {

@@ -6,6 +6,11 @@ import AuthService from "../../../Services/AuthService"
 
 const semesters = ["1", "2", "3", "4", "5", "6", "7", "8"]
 
+// Old records have no status (or "active"), so they count as approved
+function isApproved(item) {
+    return item.status !== "pending" && item.status !== "rejected"
+}
+
 function Resource() {
     const [resources, setResources] = useState([])
     const [loading, setLoading] = useState(true)
@@ -19,7 +24,8 @@ function Resource() {
     useEffect(() => {
         (async () => {
             try {
-                setResources(await ResourceService.all())
+                const list = await ResourceService.all()
+                setResources(list.filter(isApproved))
             } catch (err) {
                 toast.error("Failed to load resources")
                 console.log("Error:", err)
@@ -31,13 +37,15 @@ function Resource() {
 
     const subjects = useMemo(() => {
         const list = resources
-            .filter((r) => !semester || r.semester === semester)
+            .filter((r) => !semester || String(r.semester) === semester)
             .map((r) => r.subject)
         return [...new Set(list)].sort()
     }, [resources, semester])
 
     const filtered = resources.filter(
-        (r) => (!semester || r.semester === semester) && (!subject || r.subject === subject)
+        (r) =>
+            (!semester || String(r.semester) === semester) &&
+            (!subject || r.subject === subject)
     )
 
     return (

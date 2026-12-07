@@ -10,53 +10,74 @@ function formatDate(value) {
     return isNaN(d) ? "" : d.toLocaleDateString()
 }
 
+// Old records have no status, so they count as approved
+// Only hide items that are waiting for admin approval
+function isApproved(item) {
+    return item.status !== "pending" && item.status !== "rejected"
+}
+
 function Notes() {
     const [searchParams, setSearchParams] = useSearchParams()
-    const tab = searchParams.get("tab") === "papers" ? "papers" : "notes"   // "notes" or "papers"
+    const tab = searchParams.get("tab") === "papers" ? "papers" : "notes"
 
     const [notes, setNotes] = useState([])
     const [papers, setPapers] = useState([])
     const [loading, setLoading] = useState(true)
     const [search, setSearch] = useState("")
+    const [subject, setSubject] = useState("")
 
     function changeTab(name) {
         setSearchParams(name === "papers" ? { tab: "papers" } : {})
         setSearch("")
+        setSubject("")
     }
 
-    // Load both collections once when the page opens
-    useEffect(() => {
-        async function load() {
-            try {
-                const [noteList, paperList] = await Promise.all([
-                    NotesService.all(),
-                    PaperService.all(),
-                ])
-                setNotes(noteList)
-                setPapers(paperList)
-            } catch (err) {
-                toast.error("Notes load nahi hue")
-                console.log("Error:", err)
-            } finally {
-                setLoading(false)
-            }
-        }
-        load()
-    }, [])
+   useEffect(() => {
+    async function load() {
+        const [noteRes, paperRes] = await Promise.allSettled([
+            NotesService.all(),
+            PaperService.all(),
+        ])
 
-    // Show the active tab, filtered by the search text, newest first
+        if (noteRes.status === "fulfilled") {
+            setNotes(noteRes.value.filter(isApproved))
+        } else {
+            console.log("Notes error:", noteRes.reason)
+            toast.error("Failed to load notes")
+        }
+
+        if (paperRes.status === "fulfilled") {
+            setPapers(paperRes.value.filter(isApproved))
+        } else {
+            console.log("Papers error:", paperRes.reason)
+            toast.error("Failed to load question papers")
+        }
+
+        setLoading(false)
+    }
+    load()
+}, [])  
+
+    // Unique subjects of the active tab, for the dropdown
+    const subjects = useMemo(() => {
+        const list = tab === "notes" ? notes : papers
+        return [...new Set(list.map((i) => String(i.subject || "").trim()).filter(Boolean))].sort()
+    }, [tab, notes, papers])
+
+    // Active tab, filtered by subject and search text, newest first
     const visible = useMemo(() => {
         const list = tab === "notes" ? notes : papers
         const q = search.trim().toLowerCase()
 
         return list
+            .filter((item) => !subject || String(item.subject || "").trim() === subject)
             .filter((item) => {
                 if (!q) return true
                 return [item.title, item.subject, item.description, item.year]
                     .some((v) => String(v || "").toLowerCase().includes(q))
             })
             .sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))
-    }, [tab, notes, papers, search])
+    }, [tab, notes, papers, search, subject])
 
     return (
         <>
@@ -82,6 +103,18 @@ function Notes() {
                         Question Papers ({papers.length})
                     </button>
                 </div>
+
+                {/* Subject filter */}
+                <select
+                    className="form-select border-success mb-3"
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                >
+                    <option value="">All subjects</option>
+                    {subjects.map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                    ))}
+                </select>
 
                 {/* Search */}
                 <input
