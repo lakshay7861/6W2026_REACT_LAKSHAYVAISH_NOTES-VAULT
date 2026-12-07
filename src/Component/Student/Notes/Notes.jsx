@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
+import { useSearchParams } from "react-router-dom"
 import { toast } from "react-toastify"
 import NotesService from "../../../Services/NotesService"
 import PaperService from "../../../Services/PaperService"
@@ -10,11 +11,18 @@ function formatDate(value) {
 }
 
 function Notes() {
-    const [tab, setTab] = useState("notes")          // "notes" or "papers"
+    const [searchParams, setSearchParams] = useSearchParams()
+    const tab = searchParams.get("tab") === "papers" ? "papers" : "notes"   // "notes" or "papers"
+
     const [notes, setNotes] = useState([])
     const [papers, setPapers] = useState([])
     const [loading, setLoading] = useState(true)
     const [search, setSearch] = useState("")
+
+    function changeTab(name) {
+        setSearchParams(name === "papers" ? { tab: "papers" } : {})
+        setSearch("")
+    }
 
     // Load both collections once when the page opens
     useEffect(() => {
@@ -53,7 +61,9 @@ function Notes() {
     return (
         <>
             <div className="container-fluid bg-success page-header py-5">
-                <h1 className="text-center text-white display-6">Notes & Question Papers</h1>
+                <h1 className="text-center text-white display-6">
+                    {tab === "papers" ? "Question Papers" : "Notes"}
+                </h1>
             </div>
 
             <div className="container mt-4 mb-5">
@@ -61,13 +71,13 @@ function Notes() {
                 <div className="d-flex gap-2 mb-3">
                     <button
                         className={`btn ${tab === "notes" ? "btn-success" : "btn-outline-success"}`}
-                        onClick={() => setTab("notes")}
+                        onClick={() => changeTab("notes")}
                     >
                         Notes ({notes.length})
                     </button>
                     <button
                         className={`btn ${tab === "papers" ? "btn-success" : "btn-outline-success"}`}
-                        onClick={() => setTab("papers")}
+                        onClick={() => changeTab("papers")}
                     >
                         Question Papers ({papers.length})
                     </button>

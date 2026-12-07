@@ -3,13 +3,6 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom"
 import AuthService from "../../Services/AuthService"
 
 const UPLOAD_TYPES = [1, 2, 3]
-const COURSES = [
-    { key: "btech", label: "B-Tech" },
-    { key: "bsc", label: "B-Sc" },
-    { key: "bcom", label: "B-Com" },
-    { key: "mtech", label: "M-Tech" },
-    { key: "msc", label: "M-Sc" },
-]
 
 const css = `
 .sh { background: #198754; position: sticky; top: 0; z-index: 1000; }
@@ -24,8 +17,6 @@ const css = `
 .sh-menu.open { display: block; }
 .sh-menu a { display: block; padding: 8px 16px; color: #374151; text-decoration: none; font-size: 0.95rem; }
 .sh-menu a:hover { background: #f0faf4; color: #198754; }
-.sh-sub { position: relative; }
-.sh-sub > .sh-menu { top: 0; left: 100%; margin-left: 4px; }
 .sh-user { color: #d1f0de; font-size: 0.9rem; padding: 0 8px; white-space: nowrap; }
 .sh-burger { display: none; margin-left: auto; background: none; border: none; color: #fff; font-size: 1.6rem; cursor: pointer; padding: 4px 8px; }
 
@@ -38,14 +29,12 @@ const css = `
     .sh-menu { position: static; min-width: 0; margin: 0; padding: 0 0 0 12px; background: transparent; box-shadow: none; }
     .sh-menu a { color: #e9f7ef; }
     .sh-menu a:hover { background: rgba(255,255,255,0.12); color: #fff; }
-    .sh-sub > .sh-menu { left: auto; margin: 0; }
 }
 `
 
 function Header() {
     const [menuOpen, setMenuOpen] = useState(false)
     const [openMenu, setOpenMenu] = useState(null)
-    const [openCourse, setOpenCourse] = useState(null)
     const [user, setUser] = useState(null)
     const headerRef = useRef(null)
     const nav = useNavigate()
@@ -55,14 +44,12 @@ function Header() {
         setUser(AuthService.getData())
         setMenuOpen(false)
         setOpenMenu(null)
-        setOpenCourse(null)
-    }, [location.pathname])
+    }, [location.pathname, location.search])
 
     useEffect(() => {
         function handleClick(e) {
             if (headerRef.current && !headerRef.current.contains(e.target)) {
                 setOpenMenu(null)
-                setOpenCourse(null)
             }
         }
         document.addEventListener("mousedown", handleClick)
@@ -72,12 +59,10 @@ function Header() {
     const closeAll = () => {
         setMenuOpen(false)
         setOpenMenu(null)
-        setOpenCourse(null)
     }
 
     const toggleMenu = (name) => {
         setOpenMenu(openMenu === name ? null : name)
-        setOpenCourse(null)
     }
 
     const handleLogout = () => {
@@ -89,6 +74,12 @@ function Header() {
 
     const canUpload = user && UPLOAD_TYPES.includes(Number(user.userType))
     const isAdmin = user && Number(user.userType) === 1
+
+    // Notes and Question Papers share the /notes page, so highlight by tab
+    const onNotesPage = location.pathname === "/notes"
+    const onPapersTab = onNotesPage && new URLSearchParams(location.search).get("tab") === "papers"
+    const notesActive = onNotesPage && !onPapersTab
+    const papersActive = onPapersTab
 
     return (
         <>
@@ -102,27 +93,11 @@ function Header() {
                         <li><NavLink to="/about" className="sh-link" onClick={closeAll}>About</NavLink></li>
                         <li><NavLink to="/course" className="sh-link" onClick={closeAll}>Course</NavLink></li>
                         <li><NavLink to="/resource" className="sh-link" onClick={closeAll}>Videos</NavLink></li>
-                        <li><NavLink to="/notes" className="sh-link" onClick={closeAll}>Notes</NavLink></li>
-
                         <li>
-                            <button className="sh-btn" onClick={() => toggleMenu("papers")}>Question Papers ▾</button>
-                            <ul className={`sh-menu ${openMenu === "papers" ? "open" : ""}`}>
-                                {COURSES.map((c) => (
-                                    <li key={c.key} className="sh-sub">
-                                        <button className="sh-btn" style={{ color: "#374151", width: "100%", textAlign: "left" }}
-                                            onClick={() => setOpenCourse(openCourse === c.key ? null : c.key)}>
-                                            {c.label} ▸
-                                        </button>
-                                        <ul className={`sh-menu ${openCourse === c.key ? "open" : ""}`}>
-                                            {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
-                                                <li key={sem}>
-                                                    <Link to="/notes" onClick={closeAll}>Semester {sem}</Link>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </li>
-                                ))}
-                            </ul>
+                            <Link to="/notes" className={`sh-link ${notesActive ? "active" : ""}`} onClick={closeAll}>Notes</Link>
+                        </li>
+                        <li>
+                            <Link to="/notes?tab=papers" className={`sh-link ${papersActive ? "active" : ""}`} onClick={closeAll}>Question Papers</Link>
                         </li>
 
                         {user ? (
