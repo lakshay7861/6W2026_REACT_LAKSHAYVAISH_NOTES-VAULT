@@ -20,7 +20,7 @@ function ManagePaper() {
                 const pb = b.status === "pending" ? 0 : 1
                 if (pa !== pb) return pa - pb
                 return String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
-            })
+            })  
             setPapers(data)
         } catch (err) {
             toast.error("Failed to load question papers")
